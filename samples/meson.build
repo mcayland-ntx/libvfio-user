@@ -110,3 +110,21 @@ shadow_ioeventfd_server = executable(
     include_directories: lib_include_dir,
     install: false,
 )
+
+
+ioeventfd_server_sources = [
+    'ioeventfd_server.c',
+]
+
+ioeventfd_server_deps = [
+    libvfio_user_dep,
+]
+
+ioeventfd_server = executable(
+    'ioeventfd_server',
+    ioeventfd_server_sources,
+    c_args: common_cflags,
+    dependencies: ioeventfd_server_deps,
+    include_directories: lib_include_dir,
+    install: false,
+)
