@@ -64,19 +64,23 @@ int
 main(int argc, char *argv[])
 {
     int ret;
+    bool shadow = false;
     bool verbose = false;
     int opt;
     vfu_ctx_t *vfu_ctx;
     struct pollfd fds[2]; /* one for vfu_ctx, one for shadow_ioeventfd */
     int fd, bar0_fd;
 
-    while ((opt = getopt(argc, argv, "v")) != -1) {
+    while ((opt = getopt(argc, argv, "vs")) != -1) {
         switch (opt) {
             case 'v':
                 verbose = true;
                 break;
+            case 's':
+                shadow = true;
+                break;
             default: /* '?' */
-                errx(EXIT_FAILURE, "Usage: %s [-v] <socketpath>", argv[0]);
+                errx(EXIT_FAILURE, "Usage: %s [-vs] <socketpath>", argv[0]);
         }
     }
 
@@ -133,19 +137,29 @@ main(int argc, char *argv[])
     if (fd == -1) {
         err(EXIT_FAILURE, "failed to create eventfd");
     }
-    bar0_fd = syscall(SYS_memfd_create, "BAR0", 0);
-    if (bar0_fd == -1) {
-        err(EXIT_FAILURE, "failed to create BAR0 file");
-    }
-    ret = ftruncate(bar0_fd, sysconf(_SC_PAGESIZE));
-    if (ret == -1) {
-        err(EXIT_FAILURE, "failed to truncate BAR0 file");
-    }
-    ret = vfu_create_ioeventfd(vfu_ctx, VFU_PCI_DEV_BAR0_REGION_IDX,
-                               fd, 0, 4,
-                               0, false, bar0_fd, 0);
-    if (ret == -1) {
-        err(EXIT_FAILURE, "failed to create shadow ioeventfd");
+
+    if (shadow) {
+        bar0_fd = syscall(SYS_memfd_create, "BAR0", 0);
+        if (bar0_fd == -1) {
+            err(EXIT_FAILURE, "failed to create BAR0 file");
+        }
+        ret = ftruncate(bar0_fd, sysconf(_SC_PAGESIZE));
+        if (ret == -1) {
+            err(EXIT_FAILURE, "failed to truncate BAR0 file");
+        }
+        ret = vfu_create_ioeventfd(vfu_ctx, VFU_PCI_DEV_BAR0_REGION_IDX,
+                                   fd, 0, 4,
+                                   0, false, bar0_fd, 0);
+        if (ret == -1) {
+            err(EXIT_FAILURE, "failed to create shadow ioeventfd");
+        }
+    } else {
+        ret = vfu_create_ioeventfd(vfu_ctx, VFU_PCI_DEV_BAR0_REGION_IDX,
+                                   fd, 0, 4,
+                                   0, false, -1, 0);
+        if (ret == -1) {
+            err(EXIT_FAILURE, "failed to create ioeventfd");
+        }
     }
 
     fds[0] = (struct pollfd) {
