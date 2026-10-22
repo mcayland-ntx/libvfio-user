@@ -81,7 +81,7 @@ int main(int argc, char *argv[])
 		assert(ret == sizeof val);
 	}
 	gettimeofday(&t1, NULL);
-	printf("shadow:\t%lu us\n",
+	printf("ioeventfd:\t%lu us\n",
 	       (t1.tv_sec - t0.tv_sec) * 1000000 + t1.tv_usec - t0.tv_usec);
 	gettimeofday(&t0, NULL);
 	for (int i = 0; i < count; i++) {
