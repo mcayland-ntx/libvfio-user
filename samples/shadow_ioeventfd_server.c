@@ -64,15 +64,27 @@ int
 main(int argc, char *argv[])
 {
     int ret;
+    bool verbose = false;
+    int opt;
     vfu_ctx_t *vfu_ctx;
     struct pollfd fds[2]; /* one for vfu_ctx, one for shadow_ioeventfd */
     int fd, bar0_fd;
 
-    if (argc != 2) {
+    while ((opt = getopt(argc, argv, "v")) != -1) {
+        switch (opt) {
+            case 'v':
+                verbose = true;
+                break;
+            default: /* '?' */
+                errx(EXIT_FAILURE, "Usage: %s [-v] <socketpath>", argv[0]);
+        }
+    }
+
+    if (optind >= argc) {
         errx(EXIT_FAILURE, "missing vfio-user socket path");
     }
 
-    vfu_ctx = vfu_create_ctx(VFU_TRANS_SOCK, argv[1],
+    vfu_ctx = vfu_create_ctx(VFU_TRANS_SOCK, argv[optind],
                              LIBVFIO_USER_FLAG_ATTACH_NB, NULL,
                              VFU_DEV_TYPE_PCI);
 
@@ -80,7 +92,7 @@ main(int argc, char *argv[])
         err(EXIT_FAILURE, "failed to initialize device emulation");
     }
 
-    ret = vfu_setup_log(vfu_ctx, _log, LOG_ERR);
+    ret = vfu_setup_log(vfu_ctx, _log, verbose ? LOG_DEBUG : LOG_ERR);
     if (ret < 0) {
         err(EXIT_FAILURE, "failed to setup log");
     }
